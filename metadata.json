@@ -1,0 +1,6 @@
+{
+  "name": "Bendahara Barang - SDN Tangerang 6",
+  "description": "Aplikasi manajemen inventaris persediaan, aset sekolah, barang masuk dan keluar, stock opname, pengadaan, dokumen, dan laporan untuk Bendahara Barang SDN Tangerang 6.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

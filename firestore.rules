@@ -1,0 +1,356 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'khoirul.fajri208@admin.sd.belajar.id' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn() && (
+        workspaceId == request.auth.uid ||
+        (workspaceId == 'sdn-tangerang-6' && isAdmin())
+      );
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    function isValidWorkspaceProfile(data) {
+      return data.keys().hasAll(['ownerId', 'schoolName', 'operatorName', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'schoolName', 'operatorName', 'seeded', 'updatedAt']) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.schoolName, 120) &&
+        isNonEmptyString(data.operatorName, 120) &&
+        (!('seeded' in data) || data.seeded is bool) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'sku', 'name', 'category', 'unit', 'stock',
+          'minStock', 'location', 'unitPrice', 'lastUpdated', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'sku', 'name', 'category', 'unit', 'stock',
+          'minStock', 'location', 'unitPrice', 'lastUpdated', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.sku, 40) && data.sku.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isNonEmptyString(data.name, 160) &&
+        data.category in ['persediaan', 'kesehatan', 'atk', 'kebersihan', 'elektronik'] &&
+        isNonEmptyString(data.unit, 40) &&
+        isNonNegativeNumber(data.stock) &&
+        isNonNegativeNumber(data.minStock) &&
+        isNonEmptyString(data.location, 80) &&
+        isNonNegativeNumber(data.unitPrice) &&
+        isNonEmptyString(data.lastUpdated, 30) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'itemId', 'itemName', 'sku', 'qty',
+          'unit', 'date', 'counterparty', 'referenceNo', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'type', 'itemId', 'itemName', 'sku', 'qty',
+          'unit', 'date', 'counterparty', 'referenceNo', 'notes', 'createdAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        data.type in ['masuk', 'keluar'] &&
+        isValidId(data.itemId) &&
+        isNonEmptyString(data.itemName, 160) &&
+        isNonEmptyString(data.sku, 40) &&
+        (data.qty is int || data.qty is float) && data.qty > 0 &&
+        isNonEmptyString(data.unit, 40) &&
+        isNonEmptyString(data.date, 30) &&
+        isNonEmptyString(data.counterparty, 120) &&
+        isNonEmptyString(data.referenceNo, 60) &&
+        (!('notes' in data) || isOptionalString(data.notes, 300)) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidOpname(data) {
+      return data.keys().hasAll([
+          'ownerId', 'itemId', 'itemName', 'systemQty', 'physicalQty',
+          'variance', 'auditor', 'date', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'itemId', 'itemName', 'systemQty', 'physicalQty',
+          'variance', 'auditor', 'date', 'status', 'notes', 'createdAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isValidId(data.itemId) &&
+        isNonEmptyString(data.itemName, 160) &&
+        isNonNegativeNumber(data.systemQty) &&
+        isNonNegativeNumber(data.physicalQty) &&
+        (data.variance is int || data.variance is float) &&
+        isNonEmptyString(data.auditor, 120) &&
+        isNonEmptyString(data.date, 30) &&
+        data.status in ['sesuai', 'selisih', 'disesuaikan'] &&
+        (!('notes' in data) || isOptionalString(data.notes, 300)) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidAsset(data) {
+      return data.keys().hasAll([
+          'ownerId', 'code', 'name', 'kibType', 'room', 'condition',
+          'year', 'value', 'custodian', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'code', 'name', 'kibType', 'room', 'condition',
+          'year', 'value', 'custodian', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.code, 60) &&
+        isNonEmptyString(data.name, 160) &&
+        data.kibType in ['KIB B', 'KIB E', 'KIB C'] &&
+        isNonEmptyString(data.room, 100) &&
+        data.condition in ['Baik', 'Rusak Ringan', 'Rusak Berat'] &&
+        (data.year is int && data.year >= 1990 && data.year <= 2100) &&
+        isNonNegativeNumber(data.value) &&
+        isNonEmptyString(data.custodian, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidProcurement(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'itemName', 'qty', 'unit', 'estimatedCost',
+          'fundingSource', 'requester', 'dueDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'itemName', 'qty', 'unit', 'estimatedCost',
+          'fundingSource', 'requester', 'dueDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.title, 160) &&
+        isNonEmptyString(data.itemName, 160) &&
+        (data.qty is int || data.qty is float) && data.qty > 0 &&
+        isNonEmptyString(data.unit, 40) &&
+        isNonNegativeNumber(data.estimatedCost) &&
+        data.fundingSource in ['BOS Reguler', 'BOSDA', 'Komite', 'Lainnya'] &&
+        isNonEmptyString(data.requester, 120) &&
+        isNonEmptyString(data.dueDate, 30) &&
+        data.status in ['menunggu', 'disetujui', 'ditolak', 'selesai'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'status', 'content',
+          'updatedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'status', 'content',
+          'updatedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.title, 160) &&
+        data.category in ['BAST', 'Permintaan Barang', 'Opname', 'Pengadaan'] &&
+        data.status in ['template', 'draft'] &&
+        isNonEmptyString(data.content, 4000) &&
+        isNonEmptyString(data.updatedDate, 30) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'docNo', 'title', 'docType', 'date', 'signatory', 'summary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'docNo', 'title', 'docType', 'date', 'signatory', 'summary', 'createdAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.docNo, 60) &&
+        isNonEmptyString(data.title, 160) &&
+        data.docType in ['BAST Masuk', 'BAST Keluar', 'Berita Acara Opname', 'Kartu Inventaris', 'Laporan BOS'] &&
+        isNonEmptyString(data.date, 30) &&
+        isNonEmptyString(data.signatory, 120) &&
+        isOptionalString(data.summary, 1000) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'message', 'severity', 'date', 'read', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'message', 'severity', 'date', 'read', 'createdAt'
+        ]) &&
+        isNonEmptyString(data.ownerId, 128) &&
+        isNonEmptyString(data.title, 160) &&
+        isNonEmptyString(data.message, 400) &&
+        data.severity in ['info', 'warning', 'critical'] &&
+        isNonEmptyString(data.date, 30) &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && isWorkspaceMember(workspaceId);
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+        isValidWorkspaceProfile(incoming()) && incoming().ownerId == request.auth.uid;
+      allow update: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+        isValidWorkspaceProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'operatorName', 'seeded', 'updatedAt']);
+      allow delete: if false;
+
+      match /items/{itemId} {
+        allow get: if isValidId(workspaceId) && isValidId(itemId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(itemId) && isWorkspaceMember(workspaceId) &&
+          isValidItem(incoming()) && incoming().ownerId == request.auth.uid && incoming().createdAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(itemId) && isWorkspaceMember(workspaceId) &&
+          isValidItem(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'lastUpdated', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'unit', 'stock', 'minStock', 'location', 'unitPrice', 'lastUpdated', 'updatedAt'])
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(itemId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(workspaceId) && isValidId(txId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(txId) && isWorkspaceMember(workspaceId) &&
+          isValidTransaction(incoming()) && incoming().ownerId == request.auth.uid &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/items/$(incoming().itemId));
+        allow update: if false;
+        allow delete: if isValidId(workspaceId) && isValidId(txId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /opnames/{opnameId} {
+        allow get: if isValidId(workspaceId) && isValidId(opnameId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(opnameId) && isWorkspaceMember(workspaceId) &&
+          isValidOpname(incoming()) && incoming().ownerId == request.auth.uid &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/items/$(incoming().itemId));
+        allow update: if false;
+        allow delete: if isValidId(workspaceId) && isValidId(opnameId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /assets/{assetId} {
+        allow get: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceMember(workspaceId) &&
+          isValidAsset(incoming()) && incoming().ownerId == request.auth.uid && incoming().createdAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceMember(workspaceId) &&
+          isValidAsset(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'kibType', 'room', 'condition', 'year', 'value', 'custodian', 'updatedAt'])
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /procurements/{procurementId} {
+        allow get: if isValidId(workspaceId) && isValidId(procurementId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(procurementId) && isWorkspaceMember(workspaceId) &&
+          isValidProcurement(incoming()) && incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time && incoming().status == 'menunggu';
+        allow update: if isValidId(workspaceId) && isValidId(procurementId) && isWorkspaceMember(workspaceId) &&
+          isValidProcurement(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt && (
+            isAdmin() ||
+            (
+              existing().status != 'selesai' &&
+              existing().status != 'ditolak' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(procurementId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /templates/{templateId} {
+        allow get: if isValidId(workspaceId) && isValidId(templateId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(templateId) && isWorkspaceMember(workspaceId) &&
+          isValidTemplate(incoming()) && incoming().ownerId == request.auth.uid && incoming().createdAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(templateId) && isWorkspaceMember(workspaceId) &&
+          isValidTemplate(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'status', 'content', 'updatedDate', 'updatedAt']);
+        allow delete: if isValidId(workspaceId) && isValidId(templateId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isValidId(workspaceId) && isValidId(docId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(docId) && isWorkspaceMember(workspaceId) &&
+          isValidDocument(incoming()) && incoming().ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(workspaceId) && isValidId(docId) && isWorkspaceMember(workspaceId);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isValidId(workspaceId) && isValidId(notifId) && isWorkspaceMember(workspaceId);
+        allow list: if isValidId(workspaceId) && isWorkspaceMember(workspaceId) &&
+          (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(workspaceId) && isValidId(notifId) && isWorkspaceMember(workspaceId) &&
+          isValidNotification(incoming()) && incoming().ownerId == request.auth.uid && incoming().createdAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(notifId) && isWorkspaceMember(workspaceId) &&
+          isValidNotification(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(workspaceId) && isValidId(notifId) && isWorkspaceMember(workspaceId);
+      }
+    }
+  }
+}

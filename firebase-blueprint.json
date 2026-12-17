@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Metadata profil ruang kerja sekolah atau pengguna untuk Bendahara Barang.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "operatorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "schoolName", "operatorName", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Barang persediaan atau stok gudang sekolah.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["persediaan", "kesehatan", "atk", "kebersihan", "elektronik"] },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "location": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "unitPrice": { "type": "number" },
+        "lastUpdated": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sku", "name", "category", "unit", "stock", "minStock", "location", "unitPrice", "lastUpdated", "createdAt", "updatedAt"]
+    },
+    "StockTransaction": {
+      "title": "StockTransaction",
+      "description": "Catatan transaksi barang masuk atau keluar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["masuk", "keluar"] },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "qty": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 30 },
+        "counterparty": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "referenceNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "itemId", "itemName", "sku", "qty", "unit", "date", "counterparty", "referenceNo", "createdAt"]
+    },
+    "StockOpname": {
+      "title": "StockOpname",
+      "description": "Hasil audit fisik stock opname gudang.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "systemQty": { "type": "number" },
+        "physicalQty": { "type": "number" },
+        "variance": { "type": "number" },
+        "auditor": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "date": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["sesuai", "selisih", "disesuaikan"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "itemId", "itemName", "systemQty", "physicalQty", "variance", "auditor", "date", "status", "createdAt"]
+    },
+    "FixedAsset": {
+      "title": "FixedAsset",
+      "description": "Aset tetap sekolah (KIB B / KIB E).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kibType": { "type": "string", "enum": ["KIB B", "KIB E", "KIB C"] },
+        "room": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "condition": { "type": "string", "enum": ["Baik", "Rusak Ringan", "Rusak Berat"] },
+        "year": { "type": "number" },
+        "value": { "type": "number" },
+        "custodian": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "name", "kibType", "room", "condition", "year", "value", "custodian", "createdAt", "updatedAt"]
+    },
+    "ProcurementRequest": {
+      "title": "ProcurementRequest",
+      "description": "Usulan pengadaan barang persediaan atau aset.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "qty": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "estimatedCost": { "type": "number" },
+        "fundingSource": { "type": "string", "enum": ["BOS Reguler", "BOSDA", "Komite", "Lainnya"] },
+        "requester": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dueDate": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["menunggu", "disetujui", "ditolak", "selesai"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "itemName", "qty", "unit", "estimatedCost", "fundingSource", "requester", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "FormTemplate": {
+      "title": "FormTemplate",
+      "description": "Template dan draft dokumen operasional sekolah.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["BAST", "Permintaan Barang", "Opname", "Pengadaan"] },
+        "status": { "type": "string", "enum": ["template", "draft"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "updatedDate": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "status", "content", "updatedDate", "createdAt", "updatedAt"]
+    },
+    "SchoolDocument": {
+      "title": "SchoolDocument",
+      "description": "Arsip dokumen resmi bendahara barang.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "docNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "docType": { "type": "string", "enum": ["BAST Masuk", "BAST Keluar", "Berita Acara Opname", "Kartu Inventaris", "Laporan BOS"] },
+        "date": { "type": "string", "maxLength": 30 },
+        "signatory": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "docNo", "title", "docType", "date", "signatory", "summary", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Notifikasi stok minimum, persetujuan pengadaan, dan aktivitas sistem.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "date": { "type": "string", "maxLength": 30 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "severity", "date", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProfile" },
+      "description": "Profil ruang kerja bendahara barang per pengguna atau admin sekolah."
+    },
+    "/workspaces/{workspaceId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Daftar barang persediaan dan stok gudang."
+    },
+    "/workspaces/{workspaceId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/StockTransaction" },
+      "description": "Riwayat transaksi barang masuk dan keluar."
+    },
+    "/workspaces/{workspaceId}/opnames/{opnameId}": {
+      "schema": { "$ref": "#/entities/StockOpname" },
+      "description": "Riwayat audit stock opname."
+    },
+    "/workspaces/{workspaceId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/FixedAsset" },
+      "description": "Inventaris aset tetap sekolah."
+    },
+    "/workspaces/{workspaceId}/procurements/{procurementId}": {
+      "schema": { "$ref": "#/entities/ProcurementRequest" },
+      "description": "Usulan pengadaan dan persetujuan."
+    },
+    "/workspaces/{workspaceId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/FormTemplate" },
+      "description": "Template dan draft surat/formulir."
+    },
+    "/workspaces/{workspaceId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/SchoolDocument" },
+      "description": "Arsip dokumen berita acara dan BAST."
+    },
+    "/workspaces/{workspaceId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Notifikasi operasional dan peringatan stok."
+    }
+  }
+}
